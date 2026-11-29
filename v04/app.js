@@ -974,11 +974,8 @@ syncFibBar();
 const fibClearBtn = document.getElementById('fibClear');
 if (fibClearBtn) fibClearBtn.addEventListener('click', clearFib);
 
-/* 一鍵截圖：標題列 + 圖表合成，匯出 PNG */
-const shotBtn = document.getElementById('shotBtn');
-if (shotBtn) shotBtn.addEventListener('click', () => {
-  const dpr = window.devicePixelRatio || 1;
-  const titleH = 30;
+/* 一鍵截圖：viewport=目前可視範圍 / full=全歷史全景長圖 */
+function composeShot(dpr, titleH) {
   const out = document.createElement('canvas');
   out.width = cv.width;
   out.height = cv.height + titleH * dpr;
@@ -998,6 +995,23 @@ if (shotBtn) shotBtn.addEventListener('click', () => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
+}
+const shotBtn = document.getElementById('shotBtn');
+if (shotBtn) shotBtn.addEventListener('click', () => composeShot(window.devicePixelRatio || 1, 30));
+const shotFullBtn = document.getElementById('shotFullBtn');
+if (shotFullBtn) shotFullBtn.addEventListener('click', () => {
+  const dpr = window.devicePixelRatio || 1;
+  const keep = { W, end: view.end, span: view.span };
+  view.span = N; view.end = N - 1;                       // 全部 K 線
+  W = Math.max(keep.W, N * 6 + PAD_L + PAD_R);           // 每根 K 線至少 6px
+  cv.width = W * dpr; cv.height = Hh * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+  composeShot(dpr, 30);
+  W = keep.W; view.end = keep.end; view.span = keep.span;
+  cv.width = W * dpr; cv.height = Hh * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
 });
 
 document.getElementById('hdrRange').textContent = D(0) + ' → ' + D(N - 1);
