@@ -39,10 +39,10 @@ header{height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;
 @keyframes pulse{50%{opacity:.25}}
 .hdr-meta{margin-left:auto;font-size:11px;color:var(--t3);letter-spacing:.06em}
 .hdr-meta b{color:var(--t2);font-weight:500}
-#shotBtn,#shotFullBtn{margin-left:12px;background:var(--bg2);border:1px solid var(--line);color:var(--t2);
+#shotBtn,#shotFullBtn,#shotTallBtn{margin-left:12px;background:var(--bg2);border:1px solid var(--line);color:var(--t2);
   font:inherit;font-size:11px;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
-#shotBtn:hover,#shotFullBtn:hover{border-color:var(--cyan);color:var(--t1)}
-#shotBtn:active,#shotFullBtn:active{transform:scale(.94)}
+#shotBtn:hover,#shotFullBtn:hover,#shotTallBtn:hover{border-color:var(--cyan);color:var(--t1)}
+#shotBtn:active,#shotFullBtn:active,#shotTallBtn:active{transform:scale(.94)}
 
 main{display:grid;grid-template-columns:272px 1fr;height:calc(100% - 46px - 30px)}
 
@@ -141,6 +141,7 @@ canvas{touch-action:none}
   <div class="hdr-meta">数据源 <b>Yahoo Finance (^HSI)</b> · <b id="hdrRange"></b> · <b id="hdrN"></b> 根K线</div>
   <button id="shotBtn" title="截取目前可視範圍 PNG">📷 截圖</button>
   <button id="shotFullBtn" title="全歷史全景長圖 PNG">📷 全圖</button>
+  <button id="shotTallBtn" title="全歷史全景、高度加大 PNG">📷 高圖</button>
 </header>
 
 <main>
