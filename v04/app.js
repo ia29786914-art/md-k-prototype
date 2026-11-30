@@ -998,21 +998,25 @@ function composeShot(dpr, titleH) {
 }
 const shotBtn = document.getElementById('shotBtn');
 if (shotBtn) shotBtn.addEventListener('click', () => composeShot(window.devicePixelRatio || 1, 30));
-const shotFullBtn = document.getElementById('shotFullBtn');
-if (shotFullBtn) shotFullBtn.addEventListener('click', () => {
+function fullShot(tall) {
   const dpr = window.devicePixelRatio || 1;
-  const keep = { W, end: view.end, span: view.span };
+  const keep = { W, Hh, end: view.end, span: view.span };
   view.span = N; view.end = N - 1;                       // 全部 K 線
   W = Math.max(keep.W, N * 6 + PAD_L + PAD_R);           // 每根 K 線至少 6px
+  Hh = Math.round(keep.Hh * (tall ? 1.8 : 1));           // 高圖模式加高
   cv.width = W * dpr; cv.height = Hh * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw();
   composeShot(dpr, 30);
-  W = keep.W; view.end = keep.end; view.span = keep.span;
+  W = keep.W; Hh = keep.Hh; view.end = keep.end; view.span = keep.span;
   cv.width = W * dpr; cv.height = Hh * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw();
-});
+}
+const shotFullBtn = document.getElementById('shotFullBtn');
+if (shotFullBtn) shotFullBtn.addEventListener('click', () => fullShot(false));
+const shotTallBtn = document.getElementById('shotTallBtn');
+if (shotTallBtn) shotTallBtn.addEventListener('click', () => fullShot(true));
 
 document.getElementById('hdrRange').textContent = D(0) + ' → ' + D(N - 1);
 document.getElementById('hdrN').textContent = N;
