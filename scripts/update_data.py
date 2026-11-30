@@ -203,9 +203,17 @@ def main():
     if old:
         old_map = {r[0]: r[4] for r in old}
         overlap = [d for d, *_ in raw if d in old_map][-15:]
+        n_restated = 0
         for d in overlap:
-            if abs(raw[[r[0] for r in raw].index(d)][4] - old_map[d]) / old_map[d] > 0.005:
-                raise RuntimeError(f"overlap mismatch on {d}: new vs old close diverged")
+            i = [r[0] for r in raw].index(d)
+            dev = abs(raw[i][4] - old_map[d]) / old_map[d]
+            if dev > 0.05:   # 超過 5% 視為異常資料，仍然中止
+                raise RuntimeError(f"overlap mismatch on {d}: new vs old close diverged {dev:.2%}")
+            if dev > 0.005:  # 0.5%–5%：數據商修訂歷史收盤，採用新值
+                n_restated += 1
+                print(f"  WARNING: {d} 收盤被修訂 {old_map[d]} -> {raw[i][4]} ({dev:.3%})，採用新值")
+        if n_restated:
+            print(f"  共 {n_restated} 天收盤被數據商修訂")
         if raw[-1][0] < old[-1][0]:
             raise RuntimeError(f"new data ends {raw[-1][0]} < existing {old[-1][0]}")
     print(f"  ^HSI: {len(raw)} rows, {raw[0][0]} -> {raw[-1][0]}")
