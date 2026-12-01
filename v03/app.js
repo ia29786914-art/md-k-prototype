@@ -129,6 +129,7 @@ const FIBS = [8, 13, 21, 34, 55, 89, 144];
 let anchorIdx = 0;
 let anchorMode = 'low';
 let manualAnchors = [];
+let anchorArmed = true;   // 手動錨點取點開關：false 時點擊不設錨點（可暫停）
 function setAnchor(type, idx) {
   anchorMode = type;
   if (type === 'manual') {
@@ -801,7 +802,7 @@ cv.addEventListener('click', ev => {
   const r = cv.getBoundingClientRect();
   const mx = ev.clientX - r.left, my = ev.clientY - r.top;
   if (dim.fibtool && fibArmed) { if (!fibDragged) addFibPt(mx, my); showHover(mx, my); return; }
-  if (anchorMode !== 'manual') return;
+  if (anchorMode !== 'manual' || !anchorArmed) return;
   const i = barAt(mx);
   if (i < 0) return;
   setAnchor('manual', i);
@@ -880,7 +881,7 @@ cv.addEventListener('touchend', ev => {
       const r = cv.getBoundingClientRect();
       const mx = ev.changedTouches[0].clientX - r.left, my = ev.changedTouches[0].clientY - r.top;
       if (dim.fibtool && fibArmed) addFibPt(mx, my);
-      else if (anchorMode === 'manual') {
+      else if (anchorMode === 'manual' && anchorArmed) {
         const i = barAt(mx);
         if (i >= 0) setAnchor('manual', i);
       }
@@ -902,6 +903,7 @@ document.querySelectorAll('.dim').forEach(el => {
     dim[d] = !dim[d];
     el.classList.toggle('on', dim[d]);
     el.classList.toggle('off', !dim[d]);
+    syncAnchorBar();
     draw();
   });
 });
@@ -910,8 +912,9 @@ document.querySelectorAll('#anchorChips .chip').forEach(el => {
     if (el.classList.contains('active')) return;
     document.querySelectorAll('#anchorChips .chip').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
-    if (el.dataset.a === 'manual') { manualAnchors = []; fibArmed = false; syncFibBar(); }
+    if (el.dataset.a === 'manual') { manualAnchors = []; anchorArmed = true; fibArmed = false; syncFibBar(); }
     setAnchor(el.dataset.a, anchorIdx);
+    syncAnchorBar();
     draw();
   });
 });
@@ -929,6 +932,27 @@ document.getElementById('anchorInfo').addEventListener('click', ev => {
   }
   draw();
 });
+/* Fib 時間窗手動錨點浮動控制列：取點開關 + 清除全部 */
+const anchorBar = document.getElementById('anchorBar');
+const anchorPenBtn = document.getElementById('anchorPen');
+function syncAnchorBar() {
+  if (!anchorBar) return;
+  anchorBar.style.display = (anchorMode === 'manual' && dim.fib) ? 'flex' : 'none';
+  if (anchorPenBtn) {
+    anchorPenBtn.style.color = anchorArmed ? '#22d3ee' : '#64748b';
+    anchorPenBtn.style.background = anchorArmed ? 'rgba(34,211,238,.12)' : 'transparent';
+    anchorPenBtn.style.opacity = anchorArmed ? 1 : .55;
+  }
+}
+if (anchorPenBtn) anchorPenBtn.addEventListener('click', () => { anchorArmed = !anchorArmed; syncAnchorBar(); });
+const anchorClearTopBtn = document.getElementById('anchorClearTop');
+if (anchorClearTopBtn) anchorClearTopBtn.addEventListener('click', () => {
+  manualAnchors = [];
+  refreshManualInfo();
+  draw();
+});
+syncAnchorBar();
+
 /* D10 浮動控制列：三組獨立開關 + 清除全部 */
 const FIB_DOT_C = ['#fbbf24', '#38bdf8', '#f472b6'];
 const fibBar = document.getElementById('fibBar');
