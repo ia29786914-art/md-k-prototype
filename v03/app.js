@@ -248,7 +248,21 @@ const tip = document.getElementById('tip');
 let W = 0, Hh = 0;
 const PAD_R = 64, PAD_B = 26, PAD_T = 14, PAD_L = 8, STRIP_H = 14, SB_H = 12;
 
-const view = { end: N - 1, span: 90 };
+/* X 軸未來延伸：最新日期後加 30 個交易日（虛擬空格，供 Fib 時間窗投影到未來） */
+const EXT = 30;
+const M = N + EXT;
+const vDates = new Array(M);
+for (let i = 0; i < N; i++) vDates[i] = D(i);
+{
+  let d = new Date(D(N - 1) + 'T00:00:00Z');
+  for (let i = N; i < M; i++) {
+    do { d = new Date(d.getTime() + 86400000); } while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+    vDates[i] = d.toISOString().slice(0, 10);
+  }
+}
+const vD = i => (i < N ? D(i) : vDates[Math.min(i, M - 1)]);
+
+const view = { end: M - 1, span: 90 };
 const dim = { width: true, sat: true, atr: true, chan: true, fib: true,
               breadth: true, eqvol: false, weekly: true, alert: true, classic: false,
               fibtool: false, fibext: false, fibdown: false };
@@ -266,7 +280,7 @@ function resize() {
 window.addEventListener('resize', resize);
 
 function visibleRange() {
-  const e = Math.min(N - 1, Math.round(view.end));
+  const e = Math.min(M - 1, Math.round(view.end));
   const s = Math.max(0, Math.round(view.end - view.span + 1));
   return [s, e];
 }
@@ -283,7 +297,7 @@ function layoutAxis(s, e) {
     let tot = 0;
     const vw = new Array(m);
     for (let k = 0; k < m; k++) {
-      vw[k] = Math.max(V(s + k), volMA[s + k] * .05);
+      vw[k] = s + k < N ? Math.max(V(s + k), volMA[s + k] * .05) : 1;
       tot += vw[k];
     }
     let acc = PAD_L;
@@ -326,17 +340,21 @@ function draw() {
   const plotW = W - PAD_L - PAD_R, plotH = Hh - PAD_T - PAD_B - STRIP_H - SB_H;
 
   let hi = -Infinity, lo = Infinity;
-  for (let i = s; i <= e; i++) { hi = Math.max(hi, H(i)); lo = Math.min(lo, L(i)); }
+  const eReal = Math.min(e, N - 1);
+  for (let i = s; i <= eReal; i++) { hi = Math.max(hi, H(i)); lo = Math.min(lo, L(i)); }
+  if (!isFinite(hi)) {   // 視圖完全滑入未來區：退回最近 60 根真實 K 線定價格軸
+    for (let i = Math.max(0, N - 60); i < N; i++) { hi = Math.max(hi, H(i)); lo = Math.min(lo, L(i)); }
+  }
   const pad = (hi - lo) * .07 || 1; hi += pad; lo -= pad;
   const Y = p => PAD_T + (hi - p) / (hi - lo) * plotH;
 
   // --- D8 周线状态背景 ---
   if (dim.weekly && !dim.classic) {
     let i = s;
-    while (i <= e) {
+    while (i <= eReal) {
       const st = wState[i];
       let j = i;
-      while (j + 1 <= e && wState[j + 1] === st) j++;
+      while (j + 1 <= eReal && wState[j + 1] === st) j++;
       if (st !== 0) {
         const x1 = LX(i) - LW(i) / 2, x2 = LX(j) + LW(j) / 2;
         ctx.fillStyle = st === 2 ? 'rgba(139,92,246,.07)'
@@ -364,7 +382,7 @@ function draw() {
   const stripY = Hh - PAD_B - SB_H - STRIP_H;   // 广度条
   const sbY = Hh - PAD_B - SB_H;                // 南向条
   if (dim.breadth && !dim.classic) {
-    for (let i = s; i <= e; i++) {
+    for (let i = s; i <= eReal; i++) {
       ctx.fillStyle = breadthColor(BREADTH[i][0]);
       ctx.globalAlpha = .75;
       ctx.fillRect(LX(i) - LW(i) / 2 + .5, stripY + 2, Math.max(1, LW(i) - 1), STRIP_H - 4);
@@ -375,7 +393,7 @@ function draw() {
     ctx.fillText('广度', PAD_L, stripY - 6);
   }
   if (dim.alert && !dim.classic) {
-    for (let i = s; i <= e; i++) {
+    for (let i = s; i <= eReal; i++) {
       const v = sbVal[i];
       if (v === null) { ctx.fillStyle = 'rgba(255,255,255,.06)'; }
       else {
@@ -389,13 +407,24 @@ function draw() {
     ctx.fillText('南向', PAD_L, sbY + SB_H - 2);
   }
 
+  // --- 未來 30 個交易日虛擬區：淡底色 + 虛線分隔 ---
+  if (eReal < e) {
+    const xSep = LX(eReal) + LW(eReal) / 2;
+    ctx.fillStyle = 'rgba(148,163,184,.05)';
+    ctx.fillRect(xSep, PAD_T, W - PAD_R - xSep, plotH + STRIP_H + SB_H);
+    ctx.strokeStyle = 'rgba(148,163,184,.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(xSep, PAD_T); ctx.lineTo(xSep, Hh - PAD_B); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   // --- 日期轴 ---
   ctx.textAlign = 'center';
   const lblEvery = Math.max(1, Math.round((e - s) / 8));
   for (let i = s; i <= e; i++) {
     if ((i - s) % lblEvery) continue;
-    ctx.fillStyle = 'rgba(255,255,255,.38)';
-    ctx.fillText(D(i).slice(5), LX(i), Hh - PAD_B / 2);
+    ctx.fillStyle = i >= N ? 'rgba(148,163,184,.3)' : 'rgba(255,255,255,.38)';
+    ctx.fillText(vD(i).slice(5), LX(i), Hh - PAD_B / 2);
   }
 
   // --- D5 Fib 时间线 ---
@@ -408,18 +437,18 @@ function draw() {
     sets.forEach(({ a, col }, k) => {
       for (const f of FIBS) {
         const i = a + f;
-        if (i < s || i > Math.min(e, N - 1)) continue;
+        if (i < s || i > e) continue;   // 允許投影到未來虛擬區
         ctx.strokeStyle = col + '59'; ctx.setLineDash([4, 4]);
         ctx.beginPath(); ctx.moveTo(LX(i), PAD_T); ctx.lineTo(LX(i), stripY); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = col;
-        ctx.fillText('F' + f, LX(i), PAD_T + 3);
+        ctx.fillText('F' + f + (i >= N ? ' ' + vD(i).slice(5) : ''), LX(i), PAD_T + 3);
       }
       if (a >= s && a <= e) {
         ctx.strokeStyle = col + 'cc';
         ctx.beginPath(); ctx.moveTo(LX(a), PAD_T); ctx.lineTo(LX(a), stripY); ctx.stroke();
         ctx.fillStyle = col;
-        ctx.fillText((anchorMode === 'manual' ? '锚' + (k + 1) + ' ' : '锚 ') + D(a).slice(5),
+        ctx.fillText((anchorMode === 'manual' ? '锚' + (k + 1) + ' ' : '锚 ') + vD(a).slice(5),
           LX(a), stripY - 14 - (anchorMode === 'manual' ? k * 11 : 0));
       }
     });
@@ -488,9 +517,9 @@ function draw() {
 
   // --- D4 日线中枢色带 ---
   if (dim.chan && !dim.classic) {
-    const visZones = zones.filter(z => Math.min(z.end === Infinity ? N - 1 : z.end, e) > Math.max(z.start, s));
+    const visZones = zones.filter(z => Math.min(z.end === Infinity ? M - 1 : z.end, e) > Math.max(z.start, s));
     visZones.forEach((z, k) => {
-      const zs = Math.max(z.start, s), ze = Math.min(z.end === Infinity ? N - 1 : z.end, e);
+      const zs = Math.max(z.start, s), ze = Math.min(z.end === Infinity ? M - 1 : z.end, e);
       const x1 = LX(zs) - LW(zs) / 2, x2 = LX(ze) + LW(ze) / 2;
       const recent = k >= visZones.length - 3;
       ctx.fillStyle = 'rgba(129,140,248,' + (recent ? '.07' : '.04') + ')';
@@ -505,7 +534,7 @@ function draw() {
   }
 
   // --- K线 ---
-  for (let i = s; i <= e; i++) {
+  for (let i = s; i <= eReal; i++) {
     const x = LX(i), up = C(i) >= O(i), col = candleColor(i);
     const bw = Math.min(candleWidth(i), LW(i) * .98);
     const yO = Y(O(i)), yC = Y(C(i)), yH = Y(H(i)), yL = Y(L(i));
@@ -630,7 +659,8 @@ function draw() {
 function showHover(mx, my) {
   const [s, e] = visibleRange();
   let i = -1;
-  for (let k = s; k <= e; k++) {
+  const eHov = Math.min(e, N - 1);   // 未來虛擬區無真實 OHLC，懸停只命中真實 K 線
+  for (let k = s; k <= eHov; k++) {
     if (mx >= LX(k) - LW(k) / 2 && mx < LX(k) + LW(k) / 2) { i = k; break; }
   }
   const plotH = Hh - PAD_T - PAD_B - STRIP_H - SB_H;
@@ -639,7 +669,7 @@ function showHover(mx, my) {
   // 十字线
   const x = LX(i);
   let hi2 = -Infinity, lo2 = Infinity;
-  for (let k = s; k <= e; k++) { hi2 = Math.max(hi2, H(k)); lo2 = Math.min(lo2, L(k)); }
+  for (let k = s; k <= eHov; k++) { hi2 = Math.max(hi2, H(k)); lo2 = Math.min(lo2, L(k)); }
   const pad = (hi2 - lo2) * .07 || 1; hi2 += pad; lo2 -= pad;
   const price = hi2 - (my - PAD_T) / plotH * (hi2 - lo2);
   ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([3, 3]);
@@ -727,7 +757,8 @@ function fibPtAt(mx, my) {
   if (i < 0 || my < PAD_T || my > plotB) return null;
   const [s, e] = visibleRange();
   let hi = -Infinity, lo = Infinity;
-  for (let k = s; k <= e; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+  for (let k = s; k <= Math.min(e, N - 1); k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+  if (!isFinite(hi)) { for (let k = Math.max(0, N - 60); k < N; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); } }
   const pad = (hi - lo) * .07 || 1; hi += pad; lo -= pad;
   const p = hi - (my - PAD_T) / (plotB - PAD_T) * (hi - lo);
   return { i, p };
@@ -736,7 +767,8 @@ function fibY(p) {   // 與 draw() 相同的價格→像素映射（含 7% 可�
   const plotB = Hh - PAD_B - STRIP_H - SB_H;
   const [s, e] = visibleRange();
   let hi = -Infinity, lo = Infinity;
-  for (let k = s; k <= e; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+  for (let k = s; k <= Math.min(e, N - 1); k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+  if (!isFinite(hi)) { for (let k = Math.max(0, N - 60); k < N; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); } }
   const pad = (hi - lo) * .07 || 1; hi += pad; lo -= pad;
   return PAD_T + (hi - p) / (hi - lo) * (plotB - PAD_T);
 }
@@ -792,7 +824,7 @@ window.addEventListener('mousemove', ev => {
   dragMoved += Math.abs(ev.clientX - dragX);
   const plotW = W - PAD_L - PAD_R, slot = plotW / view.span;
   view.end -= (ev.clientX - dragX) / slot;
-  view.end = Math.max(view.span * .5, Math.min(N - 1 + view.span * .3, view.end));
+  view.end = Math.max(view.span * .5, Math.min(M - 1 + view.span * .3, view.end));
   dragX = ev.clientX;
   tip.style.display = 'none';
   draw();
@@ -811,17 +843,17 @@ cv.addEventListener('click', ev => {
 cv.addEventListener('wheel', ev => {
   ev.preventDefault();
   const f = ev.deltaY > 0 ? 1.12 : 1 / 1.12;
-  view.span = Math.max(20, Math.min(N, view.span * f));
-  view.end = Math.max(view.span * .5, Math.min(N - 1 + view.span * .3, view.end));
+  view.span = Math.max(20, Math.min(M, view.span * f));
+  view.end = Math.max(view.span * .5, Math.min(M - 1 + view.span * .3, view.end));
   draw();
 }, { passive: false });
-cv.addEventListener('dblclick', () => { view.end = N - 1; view.span = 90; draw(); });
+cv.addEventListener('dblclick', () => { view.end = M - 1; view.span = 90; draw(); });
 
 /* ---------- 交互：觸控（手機） ---------- */
 let tMode = null, tStartX = 0, tStartY = 0, tStartEnd = 0, tDist0 = 0, tSpan0 = 0,
     tMoved = 0, tLastTap = 0, tFibIdx = 0;
 const clampEnd = () => {
-  view.end = Math.max(view.span * .5, Math.min(N - 1 + view.span * .3, view.end));
+  view.end = Math.max(view.span * .5, Math.min(M - 1 + view.span * .3, view.end));
 };
 cv.addEventListener('touchstart', ev => {
   if (ev.touches.length === 1) {
@@ -862,7 +894,7 @@ cv.addEventListener('touchmove', ev => {
     const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX,
                          ev.touches[0].clientY - ev.touches[1].clientY);
     if (tDist0 > 0 && d > 0) {
-      view.span = Math.max(20, Math.min(N, tSpan0 * tDist0 / d));
+      view.span = Math.max(20, Math.min(M, tSpan0 * tDist0 / d));
       clampEnd();
     }
     draw();
@@ -873,7 +905,7 @@ cv.addEventListener('touchend', ev => {
     const now = Date.now();
     if (now - tLastTap < 300) {          // 雙點：復位
       tLastTap = 0;
-      view.end = N - 1; view.span = 90;
+      view.end = M - 1; view.span = 90;
       tip.style.display = 'none';
       draw();
     } else {                             // 單點：讀數（手動模式下先設錨點）
@@ -1019,8 +1051,8 @@ if (shotBtn) shotBtn.addEventListener('click', () => composeShot(window.devicePi
 function fullShot(tall) {
   const dpr = window.devicePixelRatio || 1;
   const keep = { W, Hh, end: view.end, span: view.span };
-  view.span = N; view.end = N - 1;                       // 全部 K 線
-  W = Math.max(keep.W, N * 6 + PAD_L + PAD_R);           // 每根 K 線至少 6px
+  view.span = M; view.end = M - 1;                       // 全部 K 線 + 未來 30 個交易日
+  W = Math.max(keep.W, M * 6 + PAD_L + PAD_R);           // 每根 K 線至少 6px
   Hh = Math.round(keep.Hh * (tall ? 1.8 : 1));           // 高圖模式加高
   cv.width = W * dpr; cv.height = Hh * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
