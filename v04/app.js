@@ -732,6 +732,7 @@ function barAt(mx) {
 let fibSets = [];          // 已完成的分組（最多 3 組，每組兩點，自動以不同顏色區分）
 let fibPts = [];           // 進行中的分組（0 或 1 點）
 let fibVis = [true, true, true];   // 每組獨立顯示開關
+let fibArmed = true;               // 取點模式：false 時點擊不畫新點（可暫停）
 let dragFib = null, fibDragged = false;
 function fibPtAt(mx, my) {
   const i = barAt(mx);
@@ -813,7 +814,7 @@ cv.addEventListener('click', ev => {
   if (dragMoved >= 5) return;
   const r = cv.getBoundingClientRect();
   const mx = ev.clientX - r.left, my = ev.clientY - r.top;
-  if (dim.fibtool) { if (!fibDragged) addFibPt(mx, my); showHover(mx, my); return; }
+  if (dim.fibtool && fibArmed) { if (!fibDragged) addFibPt(mx, my); showHover(mx, my); return; }
   if (anchorMode !== 'manual') return;
   const i = barAt(mx);
   if (i < 0) return;
@@ -892,7 +893,7 @@ cv.addEventListener('touchend', ev => {
       tLastTap = now;
       const r = cv.getBoundingClientRect();
       const mx = ev.changedTouches[0].clientX - r.left, my = ev.changedTouches[0].clientY - r.top;
-      if (dim.fibtool) addFibPt(mx, my);
+      if (dim.fibtool && fibArmed) addFibPt(mx, my);
       else if (anchorMode === 'manual') {
         const i = barAt(mx);
         if (i >= 0) setAnchor('manual', i);
@@ -923,7 +924,7 @@ document.querySelectorAll('#anchorChips .chip').forEach(el => {
     if (el.classList.contains('active')) return;
     document.querySelectorAll('#anchorChips .chip').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
-    if (el.dataset.a === 'manual') manualAnchors = [];
+    if (el.dataset.a === 'manual') { manualAnchors = []; fibArmed = false; syncFibBar(); }
     setAnchor(el.dataset.a, anchorIdx);
     draw();
   });
@@ -945,18 +946,24 @@ document.getElementById('anchorInfo').addEventListener('click', ev => {
 /* D10 浮動控制列：三組獨立開關 + 清除全部 */
 const FIB_DOT_C = ['#fbbf24', '#38bdf8', '#f472b6'];
 const fibBar = document.getElementById('fibBar');
+const fibPenBtn = document.getElementById('fibPen');
 function syncFibBar() {
   if (!fibBar) return;
-  fibBar.style.display = (dim.fibtool && (fibSets.length || fibPts.length)) ? 'flex' : 'none';
+  fibBar.style.display = dim.fibtool ? 'flex' : 'none';
   fibBar.querySelectorAll('.fibDot').forEach((d, k) => {
     const has = k < fibSets.length;
     d.style.background = (has && fibVis[k]) ? FIB_DOT_C[k] : 'transparent';
     d.style.borderColor = FIB_DOT_C[k];
     d.style.opacity = has ? (fibVis[k] ? 1 : .5) : .2;
   });
+  if (fibPenBtn) {
+    fibPenBtn.style.color = fibArmed ? '#22d3ee' : '#64748b';
+    fibPenBtn.style.background = fibArmed ? 'rgba(34,211,238,.12)' : 'transparent';
+    fibPenBtn.style.opacity = fibArmed ? 1 : .55;
+  }
 }
 function clearFib() {
-  fibSets = []; fibPts = []; fibVis = [true, true, true];
+  fibSets = []; fibPts = []; fibVis = [true, true, true]; fibArmed = true;
   syncFibBar(); draw();
 }
 if (fibBar) {
@@ -968,6 +975,7 @@ if (fibBar) {
     fibVis[k] = !fibVis[k]; syncFibBar(); draw();
   });
 }
+if (fibPenBtn) fibPenBtn.addEventListener('click', () => { fibArmed = !fibArmed; syncFibBar(); });
 const fibClearTopBtn = document.getElementById('fibClearTop');
 if (fibClearTopBtn) fibClearTopBtn.addEventListener('click', clearFib);
 syncFibBar();
