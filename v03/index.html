@@ -100,6 +100,8 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
   padding:0;background:transparent;font-family:inherit}
 #fibBar .fibX{width:auto;height:auto;border:none;border-radius:6px;color:#f87171;
   font-size:12px;line-height:1;padding:2px 5px;background:rgba(248,113,113,.10)}
+#fibBar .fibPen{width:auto;height:auto;border:none;border-radius:6px;font-size:12px;
+  line-height:1;padding:2px 6px;color:#22d3ee;background:rgba(34,211,238,.12)}
 #fibBar .fibX:active{transform:scale(.92)}
 
 footer{height:30px;display:flex;align-items:center;gap:18px;padding:0 16px;
@@ -187,7 +189,7 @@ canvas{touch-action:none}
       </label>
       <label class="dim off" data-dim="fibtool" style="--dc:#fbbf24">
         <input type="checkbox"><span class="node"></span>
-        <span class="tx"><b>D10 · 黄金比例回撤（手动两点定位）</b><span>开启后点击图上两个点（如波段低点与高点），画出 0%–161.8% 黄金分割水平线；可同时画三组（琥珀/青/粉自动分色），锚点可按住拖曳微调，画满三组后再点两点重新开始</span></span>
+        <span class="tx"><b>D10 · 黄金比例回撤（手动两点定位）</b><span>开启后点击图上两个点（如波段低点与高点），画出 0%–161.8% 黄金分割水平线；可同时画三组（琥珀/青/粉自动分色），锚点可按住拖曳微调；右上角 ✎ 可暂停/恢复取点，切换到 Fib 时间锚点手动模式会自动暂停，画满三组后再点两点重新开始</span></span>
       </label>
       <label class="dim off" data-dim="fibext" style="--dc:#fbbf24">
         <input type="checkbox"><span class="node"></span>
@@ -235,6 +237,7 @@ canvas{touch-action:none}
     <canvas id="cv"></canvas>
     <div id="tip"></div>
     <div id="fibBar">
+      <button class="fibPen" id="fibPen" title="取點開關：開啟時點擊圖上畫新錨點；關閉後點擊交還給其他工具">✎</button>
       <button class="fibDot" data-k="0" title="第1組 顯示/隱藏"></button>
       <button class="fibDot" data-k="1" title="第2組 顯示/隱藏"></button>
       <button class="fibDot" data-k="2" title="第3組 顯示/隱藏"></button>
