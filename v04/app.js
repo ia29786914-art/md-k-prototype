@@ -137,6 +137,7 @@ function setAnchor(type, idx) {
     manualAnchors.push(idx);
     anchorIdx = manualAnchors[0];
     refreshManualInfo();
+    syncAnchorBar();
     return;
   }
   // 頂 = 最近兩個底警之間的最高點；底 = 最近兩個頂警之間的最低點
@@ -180,6 +181,21 @@ function refreshManualInfo() {
     manualAnchors.map((a, k) => '<b style="color:' + MCOL[k] + '">锚' + (k + 1) + '</b> <b>' +
       D(a) + '</b> 收 ' + C(a).toFixed(0) +
       ' <span class="rmA" data-k="' + k + '" style="cursor:pointer;color:#f87171">×</span>').join('<br>');
+}
+/* 獨立移除某一個手動錨點（側邊欄 × 與浮動控制列 ✕ 共用） */
+function removeManualAnchor(k) {
+  if (k >= manualAnchors.length) return;
+  manualAnchors.splice(k, 1);
+  if (manualAnchors.length) {
+    anchorIdx = manualAnchors[0];
+    refreshManualInfo();
+  } else {
+    document.querySelectorAll('#anchorChips .chip')
+      .forEach(c => c.classList.toggle('active', c.dataset.a === 'low'));
+    setAnchor('low');
+  }
+  syncAnchorBar();
+  draw();
 }
 // 初始錨點在 D9 預警計算完成後設定（見下方 setAnchor('low') 調用）
 
@@ -967,16 +983,7 @@ document.querySelectorAll('#anchorChips .chip').forEach(el => {
 document.getElementById('anchorInfo').addEventListener('click', ev => {
   const t = ev.target.closest ? ev.target.closest('.rmA') : null;
   if (!t || anchorMode !== 'manual') return;
-  manualAnchors.splice(+t.dataset.k, 1);
-  if (manualAnchors.length) {
-    anchorIdx = manualAnchors[0];
-    refreshManualInfo();
-  } else {
-    document.querySelectorAll('#anchorChips .chip')
-      .forEach(c => c.classList.toggle('active', c.dataset.a === 'low'));
-    setAnchor('low');
-  }
-  draw();
+  removeManualAnchor(+t.dataset.k);
 });
 /* Fib 時間窗手動錨點浮動控制列：取點開關 + 清除全部 */
 const anchorBar = document.getElementById('anchorBar');
@@ -989,13 +996,30 @@ function syncAnchorBar() {
     anchorPenBtn.style.background = anchorArmed ? 'rgba(34,211,238,.12)' : 'transparent';
     anchorPenBtn.style.opacity = anchorArmed ? 1 : .55;
   }
+  const MC = ['#fbbf24', '#22d3ee', '#f472b6'];
+  anchorBar.querySelectorAll('.aDot').forEach((d, k) => {
+    const has = k < manualAnchors.length;
+    d.style.display = has ? '' : 'none';
+    d.style.background = MC[k];
+    d.style.borderColor = MC[k];
+  });
+  anchorBar.querySelectorAll('.aDel').forEach((d, k) => {
+    d.style.display = k < manualAnchors.length ? '' : 'none';
+  });
 }
 if (anchorPenBtn) anchorPenBtn.addEventListener('click', () => { anchorArmed = !anchorArmed; syncAnchorBar(); });
 const anchorClearTopBtn = document.getElementById('anchorClearTop');
 if (anchorClearTopBtn) anchorClearTopBtn.addEventListener('click', () => {
   manualAnchors = [];
   refreshManualInfo();
+  syncAnchorBar();
   draw();
+});
+/* 浮動控制列：獨立刪除某一個手動錨點 */
+if (anchorBar) anchorBar.addEventListener('click', ev => {
+  const dd = ev.target.closest ? ev.target.closest('.aDel') : null;
+  if (!dd || anchorMode !== 'manual') return;
+  removeManualAnchor(+dd.dataset.k);
 });
 syncAnchorBar();
 
