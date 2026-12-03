@@ -104,9 +104,9 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 #fibBar .fibPen,#anchorBar .fibPen{width:auto;height:auto;border:none;border-radius:6px;font-size:12px;
   line-height:1;padding:2px 6px;color:#22d3ee;background:rgba(34,211,238,.12)}
 #fibBar .fibX:active,#anchorBar .fibX:active{transform:scale(.92)}
-#fibBar .fibDel{width:auto;height:auto;border:none;border-radius:6px;color:#fbbf24;font-size:11px;
+#fibBar .fibDel,#anchorBar .aDel{width:auto;height:auto;border:none;border-radius:6px;color:#fbbf24;font-size:11px;
   line-height:1;padding:1px 4px;background:rgba(251,191,36,.12)}
-#fibBar .fibDel:active{transform:scale(.92)}
+#fibBar .fibDel:active,#anchorBar .aDel:active{transform:scale(.92)}
 
 footer{height:30px;display:flex;align-items:center;gap:18px;padding:0 16px;
   border-top:1px solid var(--line);background:var(--bg1);font-size:10.5px;
@@ -249,6 +249,9 @@ canvas{touch-action:none}
     </div>
     <div id="anchorBar">
       <button class="fibPen" id="anchorPen" title="時間窗錨點取點開關：開啟時點擊圖上設錨點；關閉後點擊交還給其他工具">✎</button>
+      <button class="aDot" data-k="0" title="锚点1" style="display:none"></button><button class="aDel" data-k="0" title="刪除锚点1" style="display:none">✕</button>
+      <button class="aDot" data-k="1" title="锚点2" style="display:none"></button><button class="aDel" data-k="1" title="刪除锚点2" style="display:none">✕</button>
+      <button class="aDot" data-k="2" title="锚点3" style="display:none"></button><button class="aDel" data-k="2" title="刪除锚点3" style="display:none">✕</button>
       <button class="fibX" id="anchorClearTop" title="清除全部手動錨點">✕</button>
     </div>
   </div>
