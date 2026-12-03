@@ -1012,6 +1012,9 @@ function syncFibBar() {
     d.style.borderColor = FIB_DOT_C[k];
     d.style.opacity = has ? (fibVis[k] ? 1 : .5) : .2;
   });
+  fibBar.querySelectorAll('.fibDel').forEach((d, k) => {
+    d.style.display = k < fibSets.length ? '' : 'none';   // 有該組才顯示刪除鈕
+  });
   if (fibPenBtn) {
     fibPenBtn.style.color = fibArmed ? '#22d3ee' : '#64748b';
     fibPenBtn.style.background = fibArmed ? 'rgba(34,211,238,.12)' : 'transparent';
@@ -1024,6 +1027,16 @@ function clearFib() {
 }
 if (fibBar) {
   fibBar.addEventListener('click', ev => {
+    const dd = ev.target.closest ? ev.target.closest('.fibDel') : null;
+    if (dd) {   // 獨立刪除某一組
+      const k = +dd.dataset.k;
+      if (k < fibSets.length) {
+        fibSets.splice(k, 1);
+        fibVis.splice(k, 1); fibVis.push(true);   // 補回預設開關，維持三槽
+      }
+      syncFibBar(); draw();
+      return;
+    }
     const d = ev.target.closest ? ev.target.closest('.fibDot') : null;
     if (!d) return;
     const k = +d.dataset.k;
