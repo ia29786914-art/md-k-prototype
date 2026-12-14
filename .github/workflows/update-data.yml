@@ -10,6 +10,7 @@ on:
     - cron: '25 11 * * 1-5'   # 19:25 HKT
     - cron: '25 13 * * 1-5'   # 21:25 HKT
     - cron: '25 15 * * 1-5'   # 23:25 HKT
+  # 2026-12-15：定時觸發曾停擺兩天，重新推送本檔以重新註冊排程
   workflow_dispatch:
 
 permissions:
